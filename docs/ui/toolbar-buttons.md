@@ -90,3 +90,5 @@ Press the main-toolbar info button to open a compact menu with diagnostics and s
 
 \* The tab log entry is shown only when a GrobTree tab is active; global shortcuts remain available even when no tab is selected.  
 † Both entries live inside the **Built-In Resources** submenu; pick the variant you need from the fly-out list.
+
+Use the listed names in `ConverterConfig.xml` with the `JB.` prefix (for example `JB.AllIcons.General.BalloonError`), or as colours via `JB.JBColor.*` and `FC.*`. Details: [Icons and Colors](../converter-config.md#icons-and-colors).

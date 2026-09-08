@@ -6,7 +6,7 @@
 
 ## Root Metadata
 - **config-version** keeps the file aligned with the parser version GrobTree expects. Use the newest templates for ConverterConfig, which demand the current value.
-- **api-version** records which public GrobTree API level your custom extensions target. Also be sure to use the latest version of GrobTree API.
+- **api-version** records which public GrobTree API level your custom extensions target. Also be sure to use the latest version of GrobTree API; `1.5.0` is the first version that provides `ProcessingListener.onPostChecking` and `SimpleLogNode.setCaption` (see [Listener Lifecycle](./extending-grobtree.md#listener-lifecycle)).
 - **name** and **version** appear in the UI, letting users choose between multiple configurations or see which revision is active.
 - **description** gives context to reviewers (for example, which service the configuration is tuned for).
 - **pluginName** and **pluginIconPath** allow branding the IntelliJ tool window. They only take effect when “Override with config if available” is enabled in the advanced settings dialog.
@@ -54,7 +54,7 @@ Evaluation configurations are the heart of the file. Each one represents a selec
 ---
 
 ## ProcessingListeners
-Processing listeners bridge parsed log data and the GrobTree UI by creating the tree nodes users inspect. Each `EvaluationConfig` can declare an ordered `<ProcessingListeners>` list; GrobTree evaluates them in order until a listener reports that it handled the entry (unless you explicitly opt out, e.g. via `returnTrueIfFound=false` in ConfigurableProcessingListener). Four built-in listeners cover the common needs, and you can mix them with extension-provided ones.
+Processing listeners bridge parsed log data and the GrobTree UI by creating the tree nodes users inspect. Each `EvaluationConfig` can declare an ordered `<ProcessingListeners>` list; GrobTree evaluates them in order until a listener reports that it handled the entry (unless you explicitly opt out, e.g. via `returnTrueIfFound=false` in ConfigurableProcessingListener). Four built-in listeners cover the common needs, and you can mix them with extension-provided ones. Every listener receives `onPreChecking()` before the evaluation, `onChecking()` per entry, and—since GrobTree 0.10.0—`onPostChecking()` after the last entry; see [Listener Lifecycle](./extending-grobtree.md#listener-lifecycle).
 
 - **ConfigurableProcessingListener** – pattern-driven, entirely defined in XML. Ideal for most configurations.
 - **ApacheCXFProcessingListener** – specialised CXF parser with icon overrides and hooks.
@@ -94,7 +94,7 @@ Each `<ConfigurableEntry>` represents one rule. You can add as many as needed; t
   - `ExString` supports multiple segments. Use several `ExString` child nodes to produce differently styled chunks (icons, colors) if desired.
 
 - **Icons and node correlation**:
-  - The optional `icon` attribute points to any icon declared under `<Icons>` or to IntelliJ’s built-in icon IDs. When set, the resulting top node shows that icon in the tree.
+  - The optional `icon` attribute points to any icon declared under `<Icons>` or to IntelliJ’s built-in icon IDs. When set, the resulting top node shows that icon in the tree. Naming rules and the full list of usable constants: [Icons and Colors](#icons-and-colors).
   - `<EqualityStringCorrespondingNodeComparer>` lets GrobTree find related nodes (for instance, pairing “request” and “response” entries). Fill in:
     - `UniqueId`: A stable identifier shared by all nodes that should participate in the same comparison pool.
     - `ItemId`: A per-node identifier (such as a correlation ID) used to find matches.
@@ -149,6 +149,33 @@ Parameters are scoped to evaluation configurations (either the selectable entry 
 Variables are named string constants. They simplify maintenance by letting you define a value once (such as a reusable icon path or caption fragment) and reference it throughout the file with `{VariableName}` placeholders.
 
 Icons enumerate the custom artwork packaged with the configuration. When you load from a JAR, point each icon to the resource path inside the archive. Once declared, icon names can be used anywhere the schema accepts an icon reference—log providers, display rules, processing listeners, and so on.
+
+---
+
+## Icons and Colors
+Icon and colour attributes appear throughout the schema—`icon` on transformations, log providers, display rules, sub nodes, and CXF address overrides, `color` on caption parameters, `<ExString>` parts, and display rules. Each of them takes a *resource name*. Two families of icon names exist, and both go through the same lookup order: first the icons declared in the configuration’s `<Icons>` section, then GrobTree’s built-in IntelliJ resources.
+
+### Icon Names
+- **Custom icons** – the `name` of an `<Icon>` element inside `<Icons>`, for example `icon="error"`. Available only when the artwork can be loaded from the configuration JAR.
+- **Built-in IntelliJ icons** – `JB.` followed by the constant name published on the [IntelliJ Platform Icons](https://intellij-icons.jetbrains.design/) site. Search for the icon there and copy the value of its **java** property.
+
+| Value on the icons site | Value in `ConverterConfig.xml` |
+| --- | --- |
+| `AllIcons.General.BalloonError` | `icon="JB.AllIcons.General.BalloonError"` |
+| `AllIcons.Actions.StartDebugger` | `icon="JB.AllIcons.Actions.StartDebugger"` |
+
+Three limitations to keep in mind:
+- Only the `AllIcons` set (`com.intellij.icons.AllIcons` including nested groups such as `AllIcons.Actions`, `AllIcons.General`, `AllIcons.Nodes`) is scanned. Other sets listed on the site—`PlatformImagesIcons`, `DatabaseIcons`, or plugin-specific ones—cannot be referenced.
+- Deprecated constants are skipped, so a name that looks correct on the site can still resolve to no icon.
+- An unresolved name never fails the configuration; the node is simply rendered without an icon.
+
+### Colour Names
+- `JB.JBColor.<CONSTANT>` – IntelliJ’s fixed UI colours, for example `JB.JBColor.RED`, `JB.JBColor.ORANGE`, `JB.JBColor.BLUE`.
+- `FC.<TEXT_ATTRIBUTE_KEY>` – the foreground colour of an editor colour-scheme attribute, for example `FC.DEFAULT_CONSTANT` or `FC.DEFAULT_KEYWORD`. These follow the currently active colour scheme and therefore adapt to the theme.
+- Omit the attribute to keep the default theme colour. There is no fallback for unknown names, so take them from the built-in list described below.
+
+### Looking Up Names Inside IntelliJ
+The info menu of the main toolbar offers **Built-In Resources ▸ Icons** and **Built-In Resources ▸ Colors**: a table of every resolvable name, with preview and copyable values (see [Toolbar Buttons](./ui/toolbar-buttons.md#info-dialog-per-tab)). Custom listeners resolve the same resources programmatically through the [resource provider](./extending-grobtree.md), which exposes `getJBIcons()`, `getJBIcon(name)`, `getJBColors()`, and `getJBColor(name)`.
 
 ---
 

@@ -68,6 +68,9 @@ Only if you provide multiple custom classes that should be created through share
 **Can I ship icons with my configuration?**  
 Yes. When loading from a JAR, list icon paths in the `Icons` section. GrobTree adds them to its class loader (if the “Use classes and resources of JAR file” checkbox is enabled).
 
+**Which icon and colour names can I use?**  
+Custom icons use the name from your `<Icons>` section; built-in IntelliJ icons use `JB.` plus the constant name from the [IntelliJ Platform Icons](https://intellij-icons.jetbrains.design/) site, e.g. `JB.AllIcons.General.BalloonError` (only the `AllIcons` set works). Colours are `JB.JBColor.RED` or `FC.DEFAULT_CONSTANT`. Everything resolvable in your running IDE is listed under **Built-In Resources ▸ Icons/Colors** in the info menu. Details: [Icons and Colors](./converter-config.md#icons-and-colors).
+
 ## Troubleshooting
 
 **Logs import but nothing appears in the tree.**  
